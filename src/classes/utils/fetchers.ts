@@ -15,6 +15,14 @@ export function buildFetchInit<T>(body: T) {
   };
 }
 /**
+ * An error returned by the RPC. When a call reverted, `data` is the revert data
+ *
+ * @internal
+ */
+export interface RPCError extends Error {
+  data?: string;
+}
+/**
  * Makes a post request with the specified JSON data, normally to the a Ethereum JSON RPC API endpoint
  *
  * @internal
@@ -43,9 +51,12 @@ export function post(url: string, body: Record<string, unknown>) {
     .then((response) => {
       const result = response?.result;
       if (!result) {
-        throw new Error(
+        const error: RPCError = new Error(
           `Invalid JSON RPC response: ${JSON.stringify(response)}`,
         );
+        // Some nodes prefix the revert data, like "Reverted 0x..."
+        error.data = /0x[0-9a-f]{8,}$/i.exec(response?.error?.data)?.[0];
+        throw error;
       }
       return response.result;
     });
