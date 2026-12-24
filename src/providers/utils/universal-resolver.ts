@@ -25,16 +25,12 @@ const ETH_COIN_TYPE = 60;
 const OFFCHAIN_LOOKUP = '0x556f1830'; // OffchainLookup(address,string[],bytes,bytes4,bytes)
 const MAX_OFFCHAIN_LOOKUPS = 10;
 
-// Errors which mean "this name has no such record"
-const NOT_FOUND_ERRORS = [
+// Errors of the Universal Resolver for which there is no result, the same ones as in viem
+const NULL_ERRORS = [
   '0x77209fe8', // ResolverNotFound(bytes)
   '0x1e9535f2', // ResolverNotContract(bytes,address)
   '0x7b1c461b', // UnsupportedResolverProfile(bytes4)
-];
-// Errors which mean "this address has no name which verifiably resolves back to it"
-const REVERSE_ERRORS = [
-  ...NOT_FOUND_ERRORS,
-  '0x95c0c752', // ResolverError(bytes)
+  '0x95c0c752', // ResolverError(bytes), also given for a DNS name which is not set up for ENS
   '0xef9c03ce', // ReverseAddressMismatch(string,bytes)
   '0x01800152', // HttpError(uint16,string)
 ];
@@ -120,13 +116,11 @@ async function fetchFromGateways(
  *
  * @param provider
  * @param data the calldata, 0x-prefixed
- * @param nullErrors selectors of the errors for which to return null
  * @returns the first return value, which is "bytes" or "string", without the 0x prefix. Null when there is none
  */
 async function callUniversalResolver(
   provider: BaseProvider,
   data: string,
-  nullErrors: string[],
 ): Promise<string | null> {
   for (let lookups = 0; ; lookups++) {
     try {
@@ -138,7 +132,7 @@ async function callUniversalResolver(
     } catch (error) {
       const revertData = (error as RPCError).data?.toLowerCase() || '';
       const selector = revertData.slice(0, 10);
-      if (nullErrors.includes(selector)) {
+      if (NULL_ERRORS.includes(selector)) {
         return null;
       }
       const lookup = revertData.slice(10);
@@ -193,7 +187,6 @@ export async function resolveAddress(
     provider,
     RESOLVE_SELECTOR +
       encodeTwoBytes(dnsEncode(name), ADDR_SELECTOR + namehash(name).slice(2)),
-    NOT_FOUND_ERRORS,
   );
   // Zero, or empty, when no address is set
   if (!result || /^0*$/.test(result)) {
@@ -225,7 +218,6 @@ export async function reverseAddress(
       encodeWord(64) +
       encodeWord(ETH_COIN_TYPE) +
       encodeBytes(address.replace(/^0x/, '')),
-    REVERSE_ERRORS,
   );
   return result ? toUtf8String('0x' + result) : null;
 }

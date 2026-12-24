@@ -78,6 +78,7 @@ describe('ENS Universal Resolver', () => {
   it('should return null when there is no address', async () => {
     mockResponses(
       revert('ResolverNotFound', ['0x00']),
+      revert('ResolverError', ['0x']),
       result(
         abi.encodeFunctionResult('resolve', [
           abi.encodeFunctionResult('addr', [zero]),
@@ -87,6 +88,7 @@ describe('ENS Universal Resolver', () => {
       result('0x'),
     );
     expect(await provider.resolveName('missing.eth')).toBeNull();
+    expect(await provider.resolveName('not-set-up-for-ens.com')).toBeNull();
     expect(await provider.resolveName('unset.eth')).toBeNull();
     expect(await provider.resolveName('no-ens-on-this-chain.eth')).toBeNull();
   });
@@ -100,10 +102,7 @@ describe('ENS Universal Resolver', () => {
   });
 
   it('should throw other errors', async () => {
-    mockResponses(revert('ResolverError', ['0x']), {
-      error: { code: -32005, message: 'rate limited' },
-    });
-    await expect(provider.resolveName('vitalik.eth')).rejects.toThrow();
+    mockResponses({ error: { code: -32005, message: 'rate limited' } });
     await expect(provider.resolveName('vitalik.eth')).rejects.toThrow(
       'rate limited',
     );
