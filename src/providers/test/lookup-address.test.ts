@@ -3,7 +3,7 @@ import { jsonRpcProvider } from '../..';
 import { rpcUrls } from './rpc-urls';
 
 // These are integration tests that require network access.
-// They will call the ENS Registry and resolver contracts on mainnet.
+// They will call the ENS Universal Resolver on mainnet.
 describe('provider.lookupAddress', () => {
   const provider = jsonRpcProvider(rpcUrls.mainnet);
 

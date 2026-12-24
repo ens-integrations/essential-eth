@@ -65,6 +65,10 @@ export class FallthroughProvider extends BaseProvider {
       const genesisRpcUrl = this.selectRpcUrl();
       const res = promiseTimeout(this._post(body), this.timeoutDuration).catch(
         (e) => {
+          // the call reverted, which is a valid answer and not a failing rpc
+          if (e.data) {
+            throw e;
+          }
           // A mutex: Only add if no other instance has discovered this url as failing yet
           if (genesisRpcUrl === this.selectRpcUrl()) {
             // add one and handle array overflow
